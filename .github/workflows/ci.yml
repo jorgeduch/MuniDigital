@@ -18,10 +18,15 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar herramientas
-        run: pip install bandit pip-audit detect-secrets
+        run: pip install bandit pip-audit detect-secrets pytest
 
       - name: Detectar secretos (detect-secrets)
-        run: git ls-files -z | xargs -0 detect-secrets-hook
+        run: |
+          if [ -f .secrets.baseline ]; then
+            git ls-files -z | xargs -0 detect-secrets-hook --baseline .secrets.baseline
+          else
+            git ls-files -z | xargs -0 detect-secrets-hook
+          fi
 
       - name: SAST con Bandit
         run: |
@@ -30,3 +35,12 @@ jobs:
       - name: SCA con pip-audit
         run: |
           if [ -f backend/requirements.txt ]; then pip-audit -r backend/requirements.txt; else echo "requirements.txt aun no existe"; fi
+
+      - name: Pruebas con Pytest
+        run: |
+          if [ -f backend/requirements.txt ]; then pip install -r backend/requirements.txt; fi
+          if ls backend/test_*.py backend/tests 2>/dev/null | grep -q .; then
+            cd backend && python -m pytest -v
+          else
+            echo "pruebas aun no existen"
+          fi
