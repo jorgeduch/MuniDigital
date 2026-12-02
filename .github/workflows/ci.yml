@@ -38,9 +38,31 @@ jobs:
 
       - name: Pruebas con Pytest
         run: |
-          if [ -f backend/requirements.txt ]; then pip install -r backend/requirements.txt; fi
-          if ls backend/test_*.py backend/tests 2>/dev/null | grep -q .; then
-            cd backend && python -m pytest -v
+          if [ -f backend/requirements.txt ]; then pip install -r backend/requirements.txt pytest pytest-django; fi
+          if ls backend/test_*.py >/dev/null 2>&1; then
+            python -m pytest -v
           else
             echo "pruebas aun no existen"
           fi
+
+  frontend-checks:
+    name: frontend-checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Pruebas con Vitest
+        run: npm test
+
+      - name: SCA con npm audit
+        run: npm audit
